@@ -1,0 +1,3 @@
+-- Odkrywca zmienil nazwe na Groundtruth. Ten maly addon tylko przechowuje stare dane
+-- (OdkrywcaDB), zeby Groundtruth mogl je przeniesc. Potem mozna go usunac.
+-- Odkrywca is now Groundtruth. This helper only keeps OdkrywcaDB so Groundtruth can import it.

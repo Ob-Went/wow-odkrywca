@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: Groundtruth
+## Notes: Records only the herbs, ore and chests YOU gathered and shows them on the world map, with statistics. No pre-made database. (formerly Odkrywca)
+## Author: SGlinka7
+## Version: @project-version@
+## SavedVariables: GroundtruthDB
+## OptionalDeps: Odkrywca
+## IconTexture: Interface\Icons\INV_Misc_Map_01
+## AddonCompartmentFunc: Groundtruth_OnAddonCompartmentClick
+## X-Curse-Project-ID: 1802879
+
+Locale.lua
+Core.lua
+Main.lua
+UI.lua
+Pins.xml

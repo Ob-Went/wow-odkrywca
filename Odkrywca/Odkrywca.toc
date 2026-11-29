@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Odkrywca |cff888888(Groundtruth data)|r
+## Notes: Odkrywca is now called Groundtruth. This tiny helper only keeps your old discoveries until Groundtruth imports them - you can delete it afterwards.
+## Author: SGlinka7
+## Version: @project-version@
+## SavedVariables: OdkrywcaDB
+
+Odkrywca.lua

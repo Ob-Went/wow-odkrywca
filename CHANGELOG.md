@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0 - Odkrywca is now Groundtruth
+- New name: Groundtruth (`/gt`, `/odk` still works); old discoveries are imported automatically
+- Window with Statistics and Settings tabs (minimap button, Esc > Options > AddOns, addon compartment)
+- Statistics per resource and zone
+- Icon style per type: resource icon, type icon, frameless, dot, map symbol; pin visibility setting
+- Clone-herbs opened with "Opening" are recorded as herbs
+
 ## 1.2.2
 - Chests are recorded only if the name is a known chest (like GatherMate2) - quest objects such as Durotar cactus apples are ignored
 - Old pins from quest objects are removed once on login

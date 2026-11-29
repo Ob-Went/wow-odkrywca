@@ -1,44 +1,48 @@
-<p align="center"><img src="media/logo.png" width="200" alt="Odkrywca"></p>
+<p align="center"><img src="media/logo.png" width="200" alt="Groundtruth"></p>
 
-# Odkrywca
+# Groundtruth
 
-**World of Warcraft: Forever** addon (1.60.x, interface 16001).
+**World of Warcraft: Forever** addon (1.60.x, interface 16001). Formerly **Odkrywca**.
 
-🇵🇱 Zapisuje tylko te zioła, rudy i skrzynie, które **sam zebrałeś**, i pokazuje je na mapie świata. Bez gotowej bazy danych – mapa zapełnia się w miarę odkrywania świata, tak jak w dawnych czasach.
+🇬🇧 Records only the herbs, ore veins and chests **you gathered yourself** and shows them on the world map, with statistics. No pre-made database – your map fills up as you explore, just like the old days.
 
-🇬🇧 Records only the herbs, ore veins and chests **you gathered yourself** and shows them on the world map. No pre-made database – your map fills up as you explore, just like the old days.
+🇵🇱 Zapisuje tylko te zioła, rudy i skrzynie, które **sam zebrałeś**, pokazuje je na mapie świata i liczy statystyki. Bez gotowej bazy danych – mapa zapełnia się w miarę odkrywania świata.
 
 ## Features / Funkcje
 
-- Records herbs, ore and chests when you gather them / zapis ziół, rud i skrzyń przy zbieraniu
-- Round pins coloured by type (green herbs, orange ore, gold chests) with the icon of what dropped
+- Herbs, ore and chests recorded when you gather them; quest objects are ignored
+- **Window** (`/gt`, minimap button, Esc → Options → AddOns): statistics per resource and zone, all settings without commands
+- **Icon styles per type**: resource icon, type icon, frameless, small dot or map symbol – plus a visibility slider for pins that blend into the map
 - Tooltip: times gathered, first/last discovery, total loot, which of your characters found it
 - Zone pins are also shown on the continent map
-- Filters, icon size, "this character only" mode
 - Shift + right-click a pin to delete it
-- Polish and English (`/odk lang en`, `/odk jezyk pl`)
+- Polish and English
 
 ## Installation / Instalacja
 
-Copy the `Odkrywca` folder to:
+Copy the `Groundtruth` folder (and the small `Odkrywca` helper, if you used Odkrywca before) to:
 
 ```
 World of Warcraft\_forever_\Interface\AddOns\
 ```
 
+Old Odkrywca discoveries are imported automatically on first login. / Stare odkrycia z Odkrywcy przechodzą automatycznie przy pierwszym logowaniu.
+
 ## Commands / Komendy
 
-| PL | EN | |
+| English | Polski | |
 |---|---|---|
-| `/odk pokaz` | `/odk show` | toggle all pins |
-| `/odk ziola` / `rudy` / `skrzynie` | `/odk herbs` / `ore` / `chests` | type filters |
-| `/odk moje` | `/odk mine` | only this character's discoveries |
-| `/odk rozmiar 18` | `/odk size 18` | icon size (8–40) |
-| `/odk ogloszenia` | `/odk announce` | chat message on new discovery |
-| `/odk stat` | `/odk stats` | statistics |
-| `/odk wyczysc tak` | `/odk clear yes` | delete nodes in the current zone |
-| `/odk reset tak` | `/odk reset yes` | delete all discoveries |
-| `/odk jezyk en` | `/odk lang pl` | language |
+| `/gt` | `/gt` | window / okno |
+| `/gt show` | `/gt pokaz` | toggle pins / pinezki |
+| `/gt herbs` · `ore` · `chests` | `/gt ziola` · `rudy` · `skrzynie` | filters / filtry |
+| `/gt mine` | `/gt moje` | this character only / tylko ta postać |
+| `/gt size 18` | `/gt rozmiar 18` | icon size / rozmiar ikon |
+| `/gt stats` | `/gt stat` | summary / podsumowanie |
+| `/gt clear yes` | `/gt wyczysc tak` | clear zone / wyczyść strefę |
+| `/gt reset yes` | `/gt reset tak` | delete all / usuń wszystko |
+| `/gt lang pl` | `/gt jezyk en` | language / język |
+
+`/odk` still works. / `/odk` nadal działa.
 
 ## License
 

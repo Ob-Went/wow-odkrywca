@@ -1,4 +1,7 @@
-package-as: Odkrywca
+package-as: Groundtruth
+
+move-folders:
+  Groundtruth/Odkrywca: Odkrywca
 
 ignore:
   - media
