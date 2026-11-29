@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2
+- Chests are recorded only if the name is a known chest (like GatherMate2) - quest objects such as Durotar cactus apples are ignored
+- Old pins from quest objects are removed once on login
+- Fixed: Shift + right-click on a pin removes it again
+
 ## 1.2.1
 - Quest objects (e.g. cactus fruit collected for quests) are no longer saved as chests
 - Old pins from quest objects are removed once on login

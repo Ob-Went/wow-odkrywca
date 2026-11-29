@@ -289,6 +289,9 @@ end
 ------------------------------------------------------------------------
 
 OdkrywcaPinMixin = CreateFromMixins(MapCanvasPinMixin)
+-- Mapa ustawia pinezkom przepuszczanie prawego klika (oddalanie mapy). Blokujemy to,
+-- zeby dzialalo Shift + prawy klik = usun (tak samo robi GatherMate2).
+OdkrywcaPinMixin.SetPassThroughButtons = function() end
 
 function OdkrywcaPinMixin:OnLoad()
 	self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI")
@@ -485,9 +488,41 @@ local function FindNearby(list, x, y, name, gtype, unnamed, w, h)
 	end
 end
 
+------------------------------------------------------------------------
+-- Skrzynie: tylko znane nazwy (jak w GatherMate2). Czar "Opening" otwiera tez
+-- obiekty z questow (owoce kaktusa, skrzynki z zadan), wiec bez tej listy trafialyby na mape.
+------------------------------------------------------------------------
+local TREASURE_NAMES = {
+	["Giant Clam"] = true, ["Battered Chest"] = true, ["Tattered Chest"] = true, ["Solid Chest"] = true,
+	["Large Iron Bound Chest"] = true, ["Large Solid Chest"] = true, ["Large Battered Chest"] = true,
+	["Buccaneer's Strongbox"] = true, ["Large Mithril Bound Chest"] = true, ["Large Darkwood Chest"] = true,
+	["Practice Lockbox"] = true, ["Battered Footlocker"] = true, ["Waterlogged Footlocker"] = true,
+	["Dented Footlocker"] = true, ["Mossy Footlocker"] = true, ["Scarlet Footlocker"] = true,
+	["Burial Chest"] = true, ["Wicker Chest"] = true, ["Primitive Chest"] = true,
+	["Dark Iron Treasure Chest"] = true, ["Bloodpetal Sprout"] = true,
+	["Fel Iron Chest"] = true, ["Heavy Fel Iron Chest"] = true, ["Adamantite Bound Chest"] = true,
+	["Felsteel Chest"] = true, ["Solid Fel Iron Chest"] = true, ["Bound Fel Iron Chest"] = true,
+}
+-- Nowe skrzynie z Forever, ktorych nie ma na liscie: rozpoznajemy po slowie w nazwie
+local TREASURE_WORDS = {
+	"chest", "footlocker", "strongbox", "lockbox", "coffer", "treasure",
+	"truhe", "schatz", "coffre", "cofre", "baúl", "forziere", "baú", "сундук",
+}
+
+local function IsTreasureName(name)
+	if not name or name == "" then return false end
+	if TREASURE_NAMES[name] then return true end
+	local lower = name:lower()
+	for _, w in ipairs(TREASURE_WORDS) do
+		if lower:find(w, 1, true) then return true end
+	end
+	return false
+end
+
 local DiscardNode, ConfirmNode -- forward
 
 local function RecordNode(gtype, name, unnamed)
+	if gtype == "treasure" and (unnamed or not IsTreasureName(name)) then return end
 	local mapID = C_Map.GetBestMapForUnit("player")
 	if not Usable(mapID) then return end
 	local pos = C_Map.GetPlayerMapPosition(mapID, "player")
@@ -643,7 +678,7 @@ end
 -- Jednorazowe sprzatanie: usun zapisane wczesniej "skrzynie" z samymi przedmiotami z questow
 -- (albo bez lupu). Przedmioty nieznane klientowi zostawiamy.
 local function CleanupQuestNodes()
-	if db.questCleanup or not (C_Item and C_Item.GetItemInfoInstant) then return end
+	if (db.questCleanup or 0) >= 2 then return end
 	local removed = 0
 	for mapID, list in pairs(db.nodes) do
 		for i = #list, 1, -1 do
@@ -652,10 +687,13 @@ local function CleanupQuestNodes()
 				local any, questOnly, unknown = false, true, false
 				for itemName in pairs(n.items or {}) do
 					any = true
-					local id, _, _, _, _, classID = C_Item.GetItemInfoInstant(itemName)
+					local id, classID
+					if C_Item and C_Item.GetItemInfoInstant then
+						id, _, _, _, _, classID = C_Item.GetItemInfoInstant(itemName)
+					end
 					if not id then unknown = true elseif classID ~= ITEM_CLASS_QUEST then questOnly = false end
 				end
-				if (not any) or (questOnly and not unknown) then
+				if (not any) or (questOnly and not unknown) or n.unnamed or not IsTreasureName(n.name) then
 					table.remove(list, i)
 					removed = removed + 1
 				end
@@ -663,7 +701,7 @@ local function CleanupQuestNodes()
 		end
 		if #list == 0 then db.nodes[mapID] = nil end
 	end
-	db.questCleanup = 1
+	db.questCleanup = 2
 	if removed > 0 then Print(T("quest_cleanup", removed)) end
 end
 
