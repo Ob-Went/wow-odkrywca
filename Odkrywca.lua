@@ -47,6 +47,7 @@ local LOCALES = {
 		cleared = "Wyczyszczono: %s",
 		reset_confirm = "To usunie WSZYSTKIE odkrycia. Wpisz: /odk reset tak",
 		reset_done = "Wszystkie odkrycia usunięte.",
+		quest_cleanup = "Usunięto %d punktów z obiektów questowych (np. owoce zbierane do zadań).",
 		lang_set = "Język: polski",
 		lang_bad = "Dostępne języki: pl, en  (np. /odk jezyk en)",
 		accents = "Polskie znaki: %s",
@@ -88,6 +89,7 @@ local LOCALES = {
 		cleared = "Cleared: %s",
 		reset_confirm = "This will delete ALL discoveries. Type: /odk reset yes",
 		reset_done = "All discoveries deleted.",
+		quest_cleanup = "Removed %d pins from quest objects (e.g. fruit collected for quests).",
 		lang_set = "Language: English",
 		lang_bad = "Available languages: pl, en  (e.g. /odk lang pl)",
 		accents = "Polish characters: %s",
@@ -483,6 +485,8 @@ local function FindNearby(list, x, y, name, gtype, unnamed, w, h)
 	end
 end
 
+local DiscardNode, ConfirmNode -- forward
+
 local function RecordNode(gtype, name, unnamed)
 	local mapID = C_Map.GetBestMapForUnit("player")
 	if not Usable(mapID) then return end
@@ -502,8 +506,10 @@ local function RecordNode(gtype, name, unnamed)
 
 	local now = time()
 	local node = FindNearby(list, x, y, name, gtype, unnamed, w, h)
-	local isNew = false
+	local undo
 	if node then
+		undo = { count = node.count, last = node.last, name = node.name, unnamed = node.unnamed,
+			hadChar = node.chars and node.chars[charKey] }
 		node.count = (node.count or 1) + 1
 		node.last = now
 		if node.unnamed and not unnamed then
@@ -512,17 +518,43 @@ local function RecordNode(gtype, name, unnamed)
 	else
 		node = { x = x, y = y, name = name, type = gtype, count = 1, first = now, last = now, chars = {}, items = {}, unnamed = unnamed or nil }
 		list[#list + 1] = node
-		isNew = true
 	end
 	node.chars = node.chars or {}
 	node.chars[charKey] = true
-	pendingLoot = { node = node, t = GetTime() }
 
+	-- Zapis jest tymczasowy, dopoki nie zobaczymy lupu: obiekty z questow (np. owoce kaktusa)
+	-- otwiera sie tym samym czarem "Opening" co skrzynie.
+	local p = { node = node, mapID = mapID, list = list, isNew = undo == nil, undo = undo, t = GetTime() }
+	pendingLoot = p
+	C_Timer.After(LOOT_WINDOW, function()
+		if pendingLoot ~= p then return end
+		pendingLoot = nil
+		-- "skrzynia" bez okna lupu = obiekt questowy (przedmiot trafil prosto do plecaka)
+		if node.type == "treasure" then DiscardNode(p) else ConfirmNode(p) end
+	end)
+end
+
+DiscardNode = function(p)
+	local node = p.node
+	if p.isNew then
+		for i = #p.list, 1, -1 do
+			if p.list[i] == node then table.remove(p.list, i) break end
+		end
+		if #p.list == 0 then db.nodes[p.mapID] = nil end
+	else
+		local u = p.undo
+		node.count, node.last, node.name, node.unnamed = u.count, u.last, u.name, u.unnamed
+		if not u.hadChar then node.chars[charKey] = nil end
+	end
+	RefreshMap()
+end
+
+ConfirmNode = function(p)
+	local node = p.node
 	-- addon Dziennik (jesli jest) zapisze "pierwszy raz zebrano"
-	if not node.unnamed and Dziennik_Add then pcall(Dziennik_Add, "gather", node.name, MapName(mapID)) end
-
-	if isNew and db.settings.announce then
-		Print(T("discovered", NodeName(node), MapName(mapID), x * 100, y * 100))
+	if not node.unnamed and Dziennik_Add then pcall(Dziennik_Add, "gather", node.name, MapName(p.mapID)) end
+	if p.isNew and db.settings.announce then
+		Print(T("discovered", NodeName(node), MapName(p.mapID), node.x * 100, node.y * 100))
 	end
 	RefreshMap()
 end
@@ -556,14 +588,29 @@ local function OnSpellcastSucceeded(unit, castGUID, spellID)
 	end
 end
 
+local ITEM_CLASS_QUEST = 12
+
+local function IsQuestLoot(slot)
+	local _, _, _, _, _, _, isQuestItem, questID = GetLootSlotInfo(slot)
+	if Usable(isQuestItem) and isQuestItem == true then return true end
+	if Usable(questID) and type(questID) == "number" and questID > 0 then return true end
+	local link = GetLootSlotLink and GetLootSlotLink(slot)
+	if Usable(link) and link and C_Item and C_Item.GetItemInfoInstant then
+		local _, _, _, _, _, classID = C_Item.GetItemInfoInstant(link)
+		if classID == ITEM_CLASS_QUEST then return true end
+	end
+	return false
+end
+
 local function OnLootReady()
 	if not pendingLoot then return end
 	local p = pendingLoot
 	pendingLoot = nil
-	if GetTime() - p.t > LOOT_WINDOW then return end
-	if IsFishingLoot and IsFishingLoot() then return end
+	if GetTime() - p.t > LOOT_WINDOW then return ConfirmNode(p) end
+	if IsFishingLoot and IsFishingLoot() then return DiscardNode(p) end
 	local node = p.node
-	node.items = node.items or {}
+
+	local slots, any, questOnly = {}, false, true
 	for slot = 1, GetNumLootItems() do
 		local isItem = true
 		if GetLootSlotType and Enum.LootSlotType then
@@ -571,15 +618,53 @@ local function OnLootReady()
 			isItem = Usable(st) and st == Enum.LootSlotType.Item
 		end
 		if isItem then
-			local icon, itemName, qty = GetLootSlotInfo(slot)
-			if Usable(icon) and not node.icon then node.icon = icon end
-			if Usable(itemName) and itemName ~= "" then
-				local q = (Usable(qty) and qty) or 1
-				node.items[itemName] = (node.items[itemName] or 0) + q
-			end
+			any = true
+			if not IsQuestLoot(slot) then questOnly = false end
+			slots[#slots + 1] = slot
 		end
 	end
-	RefreshMap()
+	-- same przedmioty z questow (albo pusty lup ze "skrzyni") -> to nie jest zloze
+	if (any and questOnly) or (not any and node.type == "treasure") then
+		return DiscardNode(p)
+	end
+
+	node.items = node.items or {}
+	for _, slot in ipairs(slots) do
+		local icon, itemName, qty = GetLootSlotInfo(slot)
+		if Usable(icon) and icon and not node.icon then node.icon = icon end
+		if Usable(itemName) and itemName and itemName ~= "" then
+			local q = (Usable(qty) and qty) or 1
+			node.items[itemName] = (node.items[itemName] or 0) + q
+		end
+	end
+	ConfirmNode(p)
+end
+
+-- Jednorazowe sprzatanie: usun zapisane wczesniej "skrzynie" z samymi przedmiotami z questow
+-- (albo bez lupu). Przedmioty nieznane klientowi zostawiamy.
+local function CleanupQuestNodes()
+	if db.questCleanup or not (C_Item and C_Item.GetItemInfoInstant) then return end
+	local removed = 0
+	for mapID, list in pairs(db.nodes) do
+		for i = #list, 1, -1 do
+			local n = list[i]
+			if n.type == "treasure" then
+				local any, questOnly, unknown = false, true, false
+				for itemName in pairs(n.items or {}) do
+					any = true
+					local id, _, _, _, _, classID = C_Item.GetItemInfoInstant(itemName)
+					if not id then unknown = true elseif classID ~= ITEM_CLASS_QUEST then questOnly = false end
+				end
+				if (not any) or (questOnly and not unknown) then
+					table.remove(list, i)
+					removed = removed + 1
+				end
+			end
+		end
+		if #list == 0 then db.nodes[mapID] = nil end
+	end
+	db.questCleanup = 1
+	if removed > 0 then Print(T("quest_cleanup", removed)) end
 end
 
 ------------------------------------------------------------------------
@@ -720,6 +805,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
 		charKey = (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
 		BuildSpellTables()
 		AttachToWorldMap()
+		CleanupQuestNodes()
 	elseif event == "UNIT_SPELLCAST_SENT" then
 		OnSpellcastSent(...)
 	elseif event == "UNIT_SPELLCAST_SUCCEEDED" then

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+- Quest objects (e.g. cactus fruit collected for quests) are no longer saved as chests
+- Old pins from quest objects are removed once on login
+
 ## 1.2.0
 - Works with the Dziennik addon: first gathered herbs/ore are written to the journal
 
